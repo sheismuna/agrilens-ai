@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "diseases": {
+    "Corn_Common_Rust": {
+      "detail_en": "Common rust can produce raised reddish-brown spots on both sides of a maize leaf.",
+      "reference": "https://extension.umn.edu/agriculture/crop-production/corn/common-rust-on-corn",
+      "prevention": "resistance"
+    },
+    "Corn_Gray_Leaf_Spot": {
+      "detail_en": "Gray leaf spot can start on lower leaves and move upward. The spots often become rectangular as they grow between the veins.",
+      "reference": "https://extension.umn.edu/agriculture/crop-production/corn/gray-leaf-spot-on-corn",
+      "prevention": "rotation"
+    },
+    "Corn_Northern_Leaf_Blight": {
+      "detail_en": "Northern leaf blight often begins on lower leaves. Large spots can grow together and leave much of a leaf dry.",
+      "reference": "https://extension.umn.edu/agriculture/crop-production/corn/northern-corn-leaf-blight",
+      "prevention": "resistance"
+    },
+    "Corn_Northern_Leaf_Spot": {
+      "detail_en": "Northern leaf spot can appear on lower leaves. The spots vary in shape, so a close-up helps an adviser compare them with other leaf diseases.",
+      "reference": "https://cropprotectionnetwork.org/encyclopedia/northern-corn-leaf-spot-of-corn",
+      "prevention": "rotation"
+    }
+  },
+  "products": [],
+  "copy": {
+    "en": {
+      "cause": "A fungus may be causing these marks.",
+      "caution": "Other problems can look similar.",
+      "prevention": "For the next planting",
+      "resistance": "Ask your local adviser which maize varieties resist this disease in your area.",
+      "rotation": "Ask your local adviser about planting a different crop next season to help reduce the risk.",
+      "treatment": "Before buying a fungicide",
+      "withheld": "Ask an extension officer to confirm the disease and whether a fungicide is needed. Before buying, check for a current NAFDAC registration number and a label that lists both maize and the confirmed disease. A herbicide controls weeds.",
+      "label": "Nigeria only. Ask an extension officer to confirm the disease and whether this product is needed. Check the label for maize and this disease. Follow all label directions.",
+      "ingredient": "Active ingredient on the label"
+    },
+    "pcm": {
+      "cause": "Na fungus fit cause these marks.",
+      "caution": "Other problems fit look like this too.",
+      "prevention": "For next planting season",
+      "resistance": "Ask farm adviser which type of maize fit resist this disease for your area.",
+      "rotation": "Ask farm adviser if you fit plant another crop next season to reduce the risk.",
+      "treatment": "Before you buy medicine for fungus",
+      "withheld": "We no fit recommend medicine from this picture. Ask farm adviser if you need treatment before you buy anything.",
+      "label": "Na for Nigeria only. Ask farm adviser to confirm the disease and if you need this medicine. Check say maize and this disease dey the label. Follow everything wey the label talk.",
+      "ingredient": "Active ingredient wey dey the label"
+    },
+    "ha": {
+      "cause": "Wataƙila naman gwari ne ya jawo waɗannan tabo.",
+      "caution": "Wasu matsaloli ma suna iya kama da wannan.",
+      "prevention": "Don kaka mai zuwa",
+      "resistance": "Tambayi jami’in noma irin masarar da ke jure wannan cuta a yankinku.",
+      "rotation": "Tambayi jami’in noma ko sauya amfanin gona a kaka mai zuwa zai rage haɗarin cutar.",
+      "treatment": "Kafin sayen maganin naman gwari",
+      "withheld": "Ba za mu iya ba da shawarar magani daga wannan hoton ba. Tambayi jami’in noma ko ana buƙatar magani kafin ka saya.",
+      "label": "A Najeriya kawai. Ka nemi jami’in noma ya tabbatar da cutar da buƙatar maganin. Ka duba ko an ambaci masara da wannan cuta a jikin maganin. Bi duk umarnin da aka rubuta.",
+      "ingredient": "Sinadarin da ke aiki a maganin"
+    },
+    "yo": {
+      "cause": "Ó ṣeé ṣe kí fọ́ńgọ́ọ̀sì ló fa àwọn àmì wọ̀nyí.",
+      "caution": "Àwọn ìṣòro mìíràn lè jọ èyí.",
+      "prevention": "Fún ìgbìn tó ń bọ̀",
+      "resistance": "Béèrè lọ́wọ́ olùdámọ̀ràn iṣẹ́ àgbẹ̀ irú àgbàdo tó lè kojú àrùn yìí ní agbègbè rẹ.",
+      "rotation": "Béèrè lọ́wọ́ olùdámọ̀ràn iṣẹ́ àgbẹ̀ bóyá gbígbìn ohun mìíràn ní àsìkò tó ń bọ̀ lè dín ewu àrùn kù.",
+      "treatment": "Kí o tó ra oògùn fọ́ńgọ́ọ̀sì",
+      "withheld": "A kò lè dábàá oògùn láti inú àwòrán yìí. Béèrè lọ́wọ́ olùdámọ̀ràn iṣẹ́ àgbẹ̀ bóyá ìtọ́jú yẹ kí o tó rà á.",
+      "label": "Ní Nàìjíríà nìkan. Jẹ́ kí olùdámọ̀ràn iṣẹ́ àgbẹ̀ fìdí àrùn àti àìní oògùn yìí múlẹ̀. Rí i pé àgbàdo àti àrùn yìí wà lára àkọlé oògùn. Tẹ̀lé gbogbo ìtọ́sọ́nà.",
+      "ingredient": "Èròjà tó ń ṣiṣẹ́ nínú oògùn"
+    },
+    "ig": {
+      "cause": "Ọ pụrụ ịbụ ero kpatara ntụpọ ndị a.",
+      "caution": "Nsogbu ndị ọzọ nwekwara ike ịdị ka nke a.",
+      "prevention": "Maka oge ịkụ ihe ọzọ",
+      "resistance": "Jụọ onye ndụmọdụ ọrụ ugbo ụdị ọka na-eguzogide ọrịa a n’obodo gị.",
+      "rotation": "Jụọ onye ndụmọdụ ọrụ ugbo ma ịkụ ihe ọzọ n’oge ọzọ ọ ga-ebelata ihe ize ndụ ọrịa a.",
+      "treatment": "Tupu ịzụta ọgwụ ero",
+      "withheld": "Anyị enweghị ike ịhọrọ ọgwụ site na foto a. Jụọ onye ndụmọdụ ọrụ ugbo ma ọgwụgwọ ọ dị mkpa tupu ịzụta ihe ọ bụla.",
+      "label": "Naanị na Naịjirịa. Ka onye ndụmọdụ ọrụ ugbo kwado ọrịa ahụ na mkpa ọgwụ a. Hụ na e dere ọka na ọrịa a na ngwugwu ọgwụ. Soro ntụziaka niile.",
+      "ingredient": "Ihe na-arụ ọrụ n’ọgwụ ahụ"
+    }
+  }
+}

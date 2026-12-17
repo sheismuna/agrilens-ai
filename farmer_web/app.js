@@ -1,0 +1,139 @@
+﻿'use strict';
+const $=id=>document.getElementById(id);
+const keys='crop title desc add tip take upload check result next listen share print again privacy notice back invalid busy fail silent stop'.split(' ');
+const strings={
+en:['Maize leaf check','How is your maize growing?','Check a leaf for signs of disease and get guidance in your language.','Add a leaf photo','Use daylight. Keep one maize leaf in focus and centre the damaged area.','Take photo','Upload photo','Check leaf','Photo result','What to do next','Listen','Share text','Print / PDF','Check another leaf','Photos are processed without saving.','Test version. Confirm with a local adviser before treatment.','Back','Choose a clear JPG or PNG up to 8 MiB and 12 megapixels.','Checking your leaf…','Could not complete that. Please try again.','No matching voice on this device.','Stop'],
+pcm:['Check maize leaf','How your maize dey grow?','Check if disease dey the leaf and get advice for your language.','Add leaf picture','Use daylight. Make one maize leaf show clear. Put the damaged part for middle.','Snap picture','Pick picture','Check leaf','Wetin we see','Wetin to do next','Listen','Share message','Print / PDF','Check another leaf','We no dey save your picture.','Na test version. Ask farm adviser before you treat am.','Go back','Pick clear JPG or PNG wey no pass 8 MiB and 12 megapixels.','We dey check am…','E no work. Try again.','Your device no get voice for this language.','Stop'],
+ha:['Duba ganyen masara','Yaya masararka take girma?','Duba alamun cuta a ganye kuma sami shawara a harshenka.','Saka hoton ganye','Yi amfani da hasken rana. A nuna ganye guda ɗaya a fili, inda ya lalace a tsakiya.','Ɗauki hoto','Zaɓi hoto','Duba ganye','Sakamako','Abin da za a yi','Saurara','Raba saƙo','Buga / PDF','Duba wani ganye','Ba ma adana hotuna.','Gwaji ne. Tuntuɓi mai ba da shawarar noma kafin magani.','Koma','Zaɓi hoton JPG ko PNG da bai wuce 8 MiB da megapixel 12 ba.','Ana duba ganye…','Ba a yi nasara ba. Sake gwadawa.','Babu muryar wannan harshe a na’urar.','Tsaya'],
+yo:['Ṣàyẹ̀wò ewé àgbàdo','Báwo ni àgbàdo rẹ ṣe ń dàgbà?','Ṣàyẹ̀wò ewé fún àmì àrùn, kí o sì gba ìmọ̀ràn ní èdè rẹ.','Fi àwòrán ewé sílẹ̀','Lo ìmọ́lẹ̀ ọjọ́. Jẹ́ kí ewé kan hàn kedere, kí ibi tó bà jẹ́ wà ní àárín.','Ya fọ́tò','Yan fọ́tò','Ṣàyẹ̀wò ewé','Àbájáde','Ohun tó yẹ kí o ṣe','Fetí sílẹ̀','Pín ọ̀rọ̀','Tẹ̀ / PDF','Ṣàyẹ̀wò ewé mìíràn','A kì í fi fọ́tò rẹ pamọ́.','Ẹ̀dà ìdánwò. Béèrè lọ́wọ́ olùdámọ̀ràn iṣẹ́ àgbẹ̀ kí o tó ṣe ìtọ́jú.','Padà','Yan JPG tàbí PNG tí kò ju 8 MiB àti megapixel 12 lọ.','À ń ṣàyẹ̀wò ewé…','Ó kùnà. Gbìyànjú lẹ́ẹ̀kan sí i.','Kò sí ohùn èdè yìí lórí ẹ̀rọ yìí.','Dúró'],
+ig:['Lelee akwụkwọ ọka','Kedu ka ọka gị si eto?','Lelee akwụkwọ maka ihe ịrịba ama ọrịa ma nweta ndụmọdụ n’asụsụ gị.','Tinye foto akwụkwọ','Jiri ìhè ehihie. Gosi otu akwụkwọ nke ọma, debe akụkụ mebiri emebi n’etiti.','See foto','Họrọ foto','Lelee akwụkwọ','Nsonaazụ','Ihe ị ga-eme','Gee ntị','Kekọrịta','Bipụta / PDF','Lelee akwụkwọ ọzọ','Anyị anaghị echekwa foto gị.','Nke a bụ nnwale. Jụọ onye ndụmọdụ ọrụ ugbo tupu ọgwụgwọ.','Laghachi','Họrọ JPG ma ọ bụ PNG na-erughị 8 MiB na megapixel 12.','Anyị na-elele akwụkwọ…','Ọ gaghị nke ọma. Nwaa ọzọ.','Ngwaọrụ a enweghị olu maka asụsụ a.','Kwụsị']
+};
+const lang=()=>$('language').value;
+const t=key=>strings[lang()][keys.indexOf(key)];
+let file,url,report,feedback='',reading=null,serial=0;
+const speech=window.speechSynthesis;
+function voice(){
+ return speech?.getVoices().find(v=>v.localService && v.lang.toLowerCase().split(/[-_]/)[0]===lang());
+}
+function stop(){
+ if(reading){reading=null;speech.cancel();}
+ $('listen').textContent=t('listen');
+}
+function audio(){
+ $('listen').hidden=!voice();
+ $('voice').textContent=voice()?'':t('silent');
+}
+function draw(){
+ document.documentElement.lang=lang();
+ document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+ $('feedback').textContent=feedback?t(feedback):'';
+ $('entry').hidden=!!report;
+ $('result').hidden=!report;
+ document.body.classList.toggle('done',!!report);
+ $('check').hidden=!file;
+ for(const id of ['take','upload','formats','leaf']) $(id).toggleAttribute('hidden',!!file);
+ $('preview').hidden=$('remove').hidden=!file;
+ $('remove').ariaLabel=t('back');
+ $('check').disabled=feedback==='busy';
+ if(report){
+  const msg=report.messages[lang()];
+  $('name').textContent=msg.title;
+  const guide=report.guidance?.messages[lang()];
+  $('detail').textContent=guide?.description || msg.description;
+  $('detail').hidden=!$('detail').textContent;
+  $('action').textContent=msg.action;
+  $('guidance').hidden=!guide;
+  const label=report.guidance?.label;
+  $('treatmentTitle').textContent=guide?.treatment_title || '';
+  $('treatmentText').textContent=guide?.treatment || '';
+  $('preventionTitle').textContent=guide?.prevention_title || '';
+  $('preventionText').textContent=guide?.prevention || '';
+  $('labelInfo').hidden=!label;
+  $('ingredientTitle').textContent=label?guide.ingredient_title:'';
+  $('ingredients').textContent=label?label.ingredients.join(' + '):'';
+  $('product').textContent=label?label.product+' · NAFDAC '+label.registration:'';
+  audio();
+ }
+}
+function choose(image){
+ stop();serial++;feedback='';report=null;
+ if(url)URL.revokeObjectURL(url);
+ $('preview').removeAttribute('src');$('resultPhoto').removeAttribute('src');
+ file=image;
+ if(image){
+  if(!['image/jpeg','image/png'].includes(image.type)||image.size>8388608||!image.size){
+   file=null;feedback='invalid';
+  }else{url=URL.createObjectURL(image);$('preview').src=url;}
+ }
+ draw();
+}
+$('language').onchange=()=>{stop();draw();};
+$('remove').onclick=$('again').onclick=()=>{choose(null);window.scrollTo(0,0);};
+$('upload').onclick=()=>$('file').click();
+for(const picker of [$('camera'),$('file')]){
+ picker.onchange=()=>{if(picker.files.length)choose(picker.files[0]); picker.value='';};
+}
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('active');};
+$('drop').ondragleave=()=>$('drop').classList.remove('active');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('active');choose(e.dataTransfer.files[0]);};
+$('check').onclick=async()=>{
+ if(!file||feedback==='busy')return;
+ const id=serial;feedback='busy';draw();
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),45000);
+ try{
+  const r=await fetch('/api/check',{method:'POST',body:file,signal:controller.signal,
+    headers:{'Content-Type':file.type,'X-AgriLens':'farmer','X-AgriLens-Language':lang()}});
+  if(!r.ok){if(id===serial)feedback=r.status<500?'invalid':'fail';return;}
+  const value=await r.json();
+  if(id!==serial)return;
+  report=value;feedback='';$('resultPhoto').src=url;window.scrollTo(0,0);
+ }catch{if(id===serial)feedback='fail';}
+ finally{clearTimeout(timer);if(id===serial)draw();}
+};
+const video=document.querySelector('video');
+function closeStream(){video.srcObject?.getTracks().forEach(track=>track.stop());video.srcObject=null;}
+$('cam').onclose=closeStream;
+$('close').onclick=()=>$('cam').close();
+$('take').onclick=async()=>{
+ if(!navigator.mediaDevices?.getUserMedia)return $('camera').click();
+ $('take').disabled=true;
+ try{
+  video.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  $('snap').disabled=!video.videoWidth;
+  video.onloadedmetadata=()=>{$('snap').disabled=false;};
+  $('cam').showModal();
+ }catch{closeStream();$('camera').click();}
+ finally{$('take').disabled=false;}
+};
+$('snap').onclick=()=>{
+ const canvas=document.createElement('canvas');
+ canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+ canvas.getContext('2d').drawImage(video,0,0);
+ $('cam').close();canvas.toBlob(choose,'image/jpeg',.93);
+};
+function summary(){
+ const ids=['name','detail','action','treatmentTitle','treatmentText','ingredientTitle',
+            'ingredients','product','preventionTitle','preventionText'];
+ return [...ids.map(id=>$(id).textContent),t('notice')].filter(Boolean).join('\n');
+}
+$('print').onclick=()=>window.print();
+$('share').onclick=async()=>{
+ const text=summary();
+ try{
+  if(navigator.share)await navigator.share({title:'AgriLens',text});
+  else window.prompt(t('share'),text);
+ }catch(e){if(e.name!=='AbortError')window.prompt(t('share'),text);}
+};
+$('listen').onclick=()=>{
+ if(reading)return stop();
+ const v=voice();if(!v)return audio();
+ const clip=new SpeechSynthesisUtterance(summary());
+ clip.lang=v.lang;clip.voice=v;clip.rate=.92;reading=clip;
+ clip.onend=()=>{if(reading===clip)stop();};
+ clip.onerror=()=>{if(reading===clip){stop();$('voice').textContent=t('silent');}};
+ $('listen').textContent=t('stop');speech.speak(clip);
+};
+speech?.addEventListener('voiceschanged',audio);
+window.addEventListener('pagehide',()=>{stop();closeStream();});
+draw();

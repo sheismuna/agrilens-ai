@@ -1,0 +1,2 @@
+# Optional development/indexing adapter. Not loaded by Render's existing build.
+boto3==1.43.121

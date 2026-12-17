@@ -1,0 +1,54 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Dedicated AgriLens pilot registry cluster and execution role
+Resources:
+  Registry:
+    Type: AWS::ECR::Repository
+    Properties:
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'
+  Execution:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: PullPilotImageAndWritePilotLogs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecr:BatchCheckLayerAvailability, ecr:GetDownloadUrlForLayer, ecr:BatchGetImage]
+                Resource: !GetAtt Registry.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:agrilens-pilot-runtime:*'
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'
+Outputs:
+  RepositoryUri:
+    Value: !GetAtt Registry.RepositoryUri
+  RepositoryName:
+    Value: !Ref Registry
+  ClusterArn:
+    Value: !GetAtt Cluster.Arn
+  ExecutionRoleArn:
+    Value: !GetAtt Execution.Arn

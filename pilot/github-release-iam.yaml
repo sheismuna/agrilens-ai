@@ -1,0 +1,78 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: GitHub Actions identity to release AgriLens from main
+Parameters:
+  RuntimeStackArn:
+    Type: String
+  RegistryArn:
+    Type: String
+  ServiceArn:
+    Type: String
+  ExecutionRoleArn:
+    Type: String
+  BedrockTaskRoleArn:
+    Type: String
+Resources:
+  GitHubIssuer:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+  MainRelease:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: agrilens-github-main-release
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubIssuer
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:sheismuna/agrilens-ai:ref:refs/heads/main
+      Policies:
+        - PolicyName: ReleaseExistingAgriLensRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:CompleteLayerUpload
+                  - ecr:DescribeImages
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:InitiateLayerUpload
+                  - ecr:PutImage
+                  - ecr:UploadLayerPart
+                Resource: !Ref RegistryArn
+              - Effect: Allow
+                Action:
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DescribeStacks
+                Resource: !Ref RuntimeStackArn
+              - Effect: Allow
+                Action: [ecs:RegisterTaskDefinition, ecs:DescribeTaskDefinition]
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecs:DeregisterTaskDefinition, ecs:TagResource, ecs:ListTagsForResource]
+                Resource: !Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/agrilens-pilot-runtime-Task-*:*'
+              - Effect: Allow
+                Action: [ecs:DescribeServices, ecs:UpdateService, ecs:ListTagsForResource]
+                Resource: !Ref ServiceArn
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: [!Ref ExecutionRoleArn, !Ref BedrockTaskRoleArn]
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ecs-tasks.amazonaws.com
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'

@@ -1,0 +1,8 @@
+# Optional isolated CPU evaluation only. Not imported into production requirements.
+# Install CPU torch/torchvision separately using the command in PRETRAINED_COMPARISON.md.
+timm==1.0.31
+transformers==5.22.2
+safetensors==0.8.0
+Pillow==11.2.1
+numpy==2.5.4
+requests==2.34.2

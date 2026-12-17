@@ -1,0 +1,59 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#145a3c">
+<title>AgriLens · Maize leaf check</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#116340"/><path fill="#d7ed8c" d="M11 26C4 13 21 10 31 8c0 15-4 23-16 21l10-14z"/><path d="M9 32 23 17" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>AgriLens</div>
+<label class="lang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+<select id="language" aria-label="Language"><option value="en">English</option><option value="ha">Hausa</option><option value="yo">Yorùbá</option><option value="ig">Igbo</option><option value="pcm">Nigerian Pidgin</option></select></label>
+</header>
+<main>
+<section class="intro"><div class="copy"><span class="eyebrow" data-t="crop"></span>
+<h1 data-t="title"></h1><p data-t="desc"></p></div><img src="/field.svg" alt=""></section>
+<section class="work">
+<div id="entry">
+<h2 data-t="add"></h2>
+<p data-t="tip"></p>
+<div id="drop">
+<svg id="leaf" viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="54" fill="#e2efd7"/>
+<path d="M26 38v-8q0-5 5-5h8m34 0h8q5 0 5 5v8m0 36v8q0 5-5 5h-8m-34 0h-8q-5 0-5-5v-8" stroke="#24714b" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M42 71Q21 43 79 34Q81 80 46 73" fill="#62a454"/><path d="M40 75Q53 62 74 40Q71 77 40 75" fill="#267549"/><path d="M36 80 69 46" stroke="#164e36" stroke-width="3" stroke-linecap="round"/></svg>
+<img id="preview" alt="" hidden>
+<button id="remove" hidden aria-label="Remove">×</button>
+<span id="formats">JPG / PNG · 8 MiB</span>
+</div>
+<div class="actions">
+<button id="take"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2"/><circle cx="12" cy="13" r="4"/></svg><span data-t="take"></span></button>
+<button id="upload" class="light"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2V9" /></svg><span data-t="upload"></span></button>
+<button id="check" hidden data-t="check"></button>
+</div>
+<input type="file" id="file" hidden accept="image/jpeg,image/png">
+<input type="file" id="camera" hidden capture="environment" accept="image/jpeg,image/png">
+<p id="feedback" role="status"></p>
+</div>
+<article id="result" hidden aria-live="polite">
+<img id="resultPhoto" alt="">
+<div class="eyebrow" data-t="result"></div>
+<h2 id="name"></h2><p id="detail"></p><h3 data-t="next"></h3><p id="action"></p>
+<div id="guidance" hidden>
+<section class="treatment">
+<h3 id="treatmentTitle"></h3><p id="treatmentText"></p>
+<div id="labelInfo" hidden><strong id="ingredientTitle"></strong>
+<p id="ingredients"></p><small id="product"></small></div>
+</section>
+<h3 id="preventionTitle"></h3><p id="preventionText"></p>
+</div>
+<button id="listen" data-t="listen"></button><small id="voice"></small>
+<div class="tools"><button id="share" class="light" data-t="share"></button><button id="print" class="light" data-t="print"></button></div>
+<button id="again" data-t="again"></button>
+</article>
+</section>
+</main>
+<footer><span data-t="privacy"></span><span data-t="notice"></span></footer>
+<dialog id="cam"><video autoplay playsinline muted></video><button id="snap" data-t="take"></button><button id="close" class="light" data-t="back"></button></dialog>
+</body></html>

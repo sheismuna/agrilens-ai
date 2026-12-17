@@ -1,0 +1,5 @@
+-r requirements.txt
+-r requirements-bedrock.txt
+# TestClient dependency; tests use the standard-library unittest runner.
+httpx==0.28.1
+PyYAML==6.0.3

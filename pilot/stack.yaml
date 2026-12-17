@@ -1,0 +1,170 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: AgriLens farmer service behind the dedicated HTTPS application load balancer
+Parameters:
+  Cluster:
+    Type: String
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  PrivateSubnets:
+    Type: List<AWS::EC2::Subnet::Id>
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+  PilotTargetGroupArn:
+    Type: String
+  ExecutionRoleArn:
+    Type: String
+  ImageUri:
+    Type: String
+    AllowedPattern: '[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/[a-z0-9._/-]+@sha256:[a-f0-9]{64}'
+  PilotOrigin:
+    Type: String
+    AllowedPattern: 'https://[a-z0-9-]+(\.[a-z0-9-]+)+'
+  BedrockSourceArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^arn:aws:bedrock:[a-z0-9-]+:(:foundation-model|[0-9]{12}:inference-profile)/[a-zA-Z0-9:.-]+$'
+    Description: Optional foundation model or system inference profile ARN to copy
+  BedrockModelArns:
+    Type: CommaDelimitedList
+    AllowedPattern: '^arn:aws:bedrock:[a-z0-9-]+::foundation-model/[A-Za-z0-9.:-]+$'
+    Description: Foundation model destinations returned by GetInferenceProfile
+Conditions:
+  UseBedrock:
+    Fn::Not: [{Fn::Equals: [!Ref BedrockSourceArn, '']}]
+Resources:
+  BedrockTaskRole:
+    Type: AWS::IAM::Role
+    Condition: UseBedrock
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref 'AWS::AccountId'
+      Policies:
+        - PolicyName: InvokeTaggedExplanationProfile
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  Fn::GetAtt: [ExplanationProfile, InferenceProfileArn]
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Ref BedrockModelArns
+                Condition:
+                  ArnEquals:
+                    bedrock:InferenceProfileArn:
+                      Fn::GetAtt: [ExplanationProfile, InferenceProfileArn]
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'
+  ExplanationProfile:
+    Type: AWS::Bedrock::ApplicationInferenceProfile
+    Condition: UseBedrock
+    Properties:
+      InferenceProfileName:
+        Fn::Join:
+          - '-'
+          - - agrilens
+            - Fn::Select: [2, {Fn::Split: ['/', !Ref 'AWS::StackId']}]
+      ModelSource:
+        CopyFrom: !Ref BedrockSourceArn
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: agrilens-pilot-runtime
+      RetentionInDays: 7
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'
+  Tasks:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Dedicated application load balancer to private inference server
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          SourceSecurityGroupId: !Ref AlbSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+  Task:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      RequiresCompatibilities: [FARGATE]
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'
+      NetworkMode: awsvpc
+      Cpu: '2048'
+      Memory: '4096'
+      RuntimePlatform:
+        CpuArchitecture: X86_64
+        OperatingSystemFamily: LINUX
+      ExecutionRoleArn: !Ref ExecutionRoleArn
+      TaskRoleArn:
+        Fn::If: [UseBedrock, {Fn::GetAtt: [BedrockTaskRole, Arn]}, !Ref 'AWS::NoValue']
+      ContainerDefinitions:
+        - Name: farmer
+          Essential: true
+          Image: !Ref ImageUri
+          PortMappings:
+            - ContainerPort: 8080
+          Environment:
+            - Name: AGRILENS_ORIGIN
+              Value: !Ref PilotOrigin
+            - Name: AGRILENS_EXPLAIN
+              Value:
+                Fn::If: [UseBedrock, bedrock, local]
+            - Name: AGRILENS_BEDROCK_MODEL
+              Value:
+                Fn::If: [UseBedrock, {Fn::GetAtt: [ExplanationProfile, InferenceProfileArn]}, '']
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: pilot
+  Service:
+    Type: AWS::ECS::Service
+    Properties:
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref Task
+      LaunchType: FARGATE
+      PropagateTags: SERVICE
+      EnableECSManagedTags: true
+      Tags:
+        - Key: aws-apn-id-866253419497
+          Value: 'pc:elrusap42k3opao8syw9gd5s1'
+      DesiredCount: 1
+      EnableExecuteCommand: false
+      HealthCheckGracePeriodSeconds: 180
+      DeploymentConfiguration:
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          SecurityGroups: [!Ref Tasks]
+          Subnets: !Ref PrivateSubnets
+      LoadBalancers:
+        - ContainerName: farmer
+          ContainerPort: 8080
+          TargetGroupArn: !Ref PilotTargetGroupArn
