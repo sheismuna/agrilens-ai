@@ -18,14 +18,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements-dev.txt cfn-lint==1.63.0
+      - run: |
+          python -m pip install -r requirements-dev.txt
+          python -m venv "$RUNNER_TEMP/cfn-lint"
+          "$RUNNER_TEMP/cfn-lint/bin/pip" install cfn-lint==1.63.0
       - run: |
           python -m unittest discover -s tests -p 'test_farmer_server.py'
           python -m unittest discover -s tests -p 'test_farmer_preview.py'
           python -m unittest discover -s tests -p 'test_treatment.py'
           python -m unittest discover -s tests -p 'test_pilot_tags.py'
           node --check farmer_web/app.js
-          cfn-lint -r eu-west-1 -t pilot/foundation.yaml pilot/network.yaml pilot/stack.yaml pilot/github-release-iam.yaml
+          "$RUNNER_TEMP/cfn-lint/bin/cfn-lint" -r eu-west-1 -t pilot/foundation.yaml pilot/network.yaml pilot/stack.yaml pilot/github-release-iam.yaml
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'sheismuna/agrilens-ai'
     needs: validate
