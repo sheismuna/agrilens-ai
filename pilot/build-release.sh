@@ -26,8 +26,20 @@ docker build --platform linux/amd64 -f pilot/Dockerfile -t "$candidate" .
 test_container=$(docker run -d --rm --cpus=2 --memory=4g -p 127.0.0.1::8080 \
     -e AGRILENS_ORIGIN=https://app.agrilensai.com "$candidate")
 address=$(docker port "$test_container" 8080/tcp)
-curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-connrefused \
-    "http://$address/health" | python -c 'import json,sys; assert json.load(sys.stdin)["ready"] is True'
+ready=false
+for attempt in {1..30}; do
+    if health=$(curl --fail --silent --max-time 3 "http://$address/health") && \
+        python -c 'import json,sys; assert json.load(sys.stdin)["ready"] is True' <<<"$health"; then
+        ready=true
+        break
+    fi
+    sleep 2
+done
+if [[ "$ready" != true ]]; then
+    docker logs "$test_container" >&2 || true
+    echo 'Candidate failed to become ready' >&2
+    exit 1
+fi
 page=$(curl --fail --silent --show-error -H 'Host: app.agrilensai.com' "http://$address/")
 grep -q 'AgriLens' <<<"$page"
 status=$(curl --silent --show-error -o /dev/null -w '%{http_code}' \
