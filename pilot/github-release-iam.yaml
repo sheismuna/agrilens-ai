@@ -70,8 +70,16 @@ Resources:
                 Action: [ecs:RegisterTaskDefinition, ecs:DescribeTaskDefinition]
                 Resource: '*'
               - Effect: Allow
-                Action: [ecs:DeregisterTaskDefinition, ecs:TagResource, ecs:ListTagsForResource]
+                Action: [ecs:TagResource, ecs:ListTagsForResource]
                 Resource: !Sub 'arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/agrilens-pilot-runtime-Task-*:*'
+              - Effect: Allow
+                Action: ecs:DeregisterTaskDefinition
+                Resource: '*'
+                Condition:
+                  Bool:
+                    aws:ViaAWSService: 'true'
+                  StringEquals:
+                    aws:RequestedRegion: !Ref 'AWS::Region'
               - Effect: Allow
                 Action: [ecs:DescribeServices, ecs:UpdateService, ecs:ListTagsForResource]
                 Resource: !Ref ServiceArn
