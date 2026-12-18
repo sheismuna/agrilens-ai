@@ -59,6 +59,12 @@ Resources:
                   - cloudformation:DescribeStacks
                 Resource: !Ref RuntimeStackArn
               - Effect: Allow
+                Action: [ec2:DescribeSubnets, ec2:DescribeVpcs, ec2:DescribeSecurityGroups]
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: !Ref 'AWS::Region'
+              - Effect: Allow
                 Action: [ecs:RegisterTaskDefinition, ecs:DescribeTaskDefinition]
                 Resource: '*'
               - Effect: Allow
