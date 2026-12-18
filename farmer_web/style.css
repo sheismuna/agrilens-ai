@@ -31,6 +31,14 @@ footer{align-items:flex-start;gap:20px}footer span:last-child{text-align:right;m
 #result h2{margin:15px 0 0;font-size:26px}h3{margin-top:20px}
 .treatment{margin-top:18px;padding:16px 18px;border-radius:14px;background:#fff7df;color:#764a09;break-inside:avoid}
 .treatment h3{margin:0}.treatment p{color:#60491f;margin-top:6px}
+#accountBar{margin:0 0 1rem;flex-wrap:wrap}
+#accountBar button,#historyDialog button,#saveResult{min-height:40px}
+#accountStatus:empty,#historyStatus:empty{display:none}
+#savePanel{margin:1rem 0}
+#photoConsent{display:flex;gap:.55rem;align-items:baseline;margin-bottom:.55rem}
+#historyDialog{max-height:80vh;overflow:auto}
+#historyList{display:grid;gap:.65rem;padding:0;list-style:none}
+#historyList li{display:flex;align-items:center;gap:.5rem;justify-content:space-between}
 #labelInfo{border-top:1px solid #e7d4a1;padding-top:12px;margin-top:12px;overflow-wrap:anywhere}
 #ingredients{font-weight:700}#guidance h3{font-size:17px}
 #listen,.tools,#again{margin-top:14px}#voice{display:block;margin-top:8px}#voice:empty{display:none}

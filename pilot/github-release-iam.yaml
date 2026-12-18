@@ -13,6 +13,14 @@ Parameters:
     Type: String
   ExplanationProfileArn:
     Type: String
+  ValidationStackArn:
+    Type: String
+  ValidationPoolArn:
+    Type: String
+  ValidationTableArn:
+    Type: String
+  ValidationPhotoBucketArn:
+    Type: String
 Resources:
   GitHubIssuer:
     Type: AWS::IAM::OIDCProvider
@@ -60,6 +68,19 @@ Resources:
                   - cloudformation:ExecuteChangeSet
                   - cloudformation:DescribeStacks
                 Resource: !Ref RuntimeStackArn
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref ValidationStackArn
+              - Effect: Allow
+                Action: [cognito-idp:AdminCreateUser, cognito-idp:AdminSetUserPassword,
+                         cognito-idp:AdminInitiateAuth, cognito-idp:AdminDeleteUser]
+                Resource: !Ref ValidationPoolArn
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:GetItem, dynamodb:Query, dynamodb:DeleteItem]
+                Resource: !Ref ValidationTableArn
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+                Resource: !Sub '${ValidationPhotoBucketArn}/diagnoses/*'
               - Effect: Allow
                 Action: [ec2:DescribeSubnets, ec2:DescribeVpcs, ec2:DescribeSecurityGroups]
                 Resource: '*'

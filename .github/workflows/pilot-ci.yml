@@ -25,10 +25,11 @@ jobs:
       - run: |
           python -m unittest discover -s tests -p 'test_farmer_server.py'
           python -m unittest discover -s tests -p 'test_farmer_preview.py'
+          python -m unittest discover -s tests -p 'test_farmer_accounts.py'
           python -m unittest discover -s tests -p 'test_treatment.py'
           python -m unittest discover -s tests -p 'test_pilot_tags.py'
           node --check farmer_web/app.js
-          "$RUNNER_TEMP/cfn-lint/bin/cfn-lint" -r eu-west-1 -t pilot/foundation.yaml pilot/network.yaml pilot/stack.yaml pilot/github-release-iam.yaml
+          "$RUNNER_TEMP/cfn-lint/bin/cfn-lint" -r eu-west-1 -t pilot/foundation.yaml pilot/network.yaml pilot/stack.yaml pilot/github-release-iam.yaml pilot/accounts.yaml
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'sheismuna/agrilens-ai'
     needs: validate
@@ -49,12 +50,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements-bedrock.txt PyYAML==6.0.3
+      - run: python -m pip install -r requirements-bedrock.txt PyYAML==6.0.3 Pillow==11.2.1
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-region: eu-west-1
           role-to-assume: arn:aws:iam::781133584137:role/agrilens-github-main-release
           allowed-account-ids: '781133584137'
+      - name: Verify accounts against the AWS validation environment
+        env:
+          PYTHONPATH: .
+        run: python pilot/check-accounts.py
       - name: Build, test and publish
         id: image
         run: bash pilot/build-release.sh

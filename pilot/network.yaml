@@ -333,6 +333,30 @@ Resources:
       Tags:
       - Key: aws-apn-id-866253419497
         Value: pc:elrusap42k3opao8syw9gd5s1
+  AccountIdentity:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: Ready
+    Properties:
+      VpcId: {Ref: Network}
+      ServiceName: {Fn::Sub: 'com.amazonaws.${AWS::Region}.cognito-idp'}
+      VpcEndpointType: Interface
+      PrivateDnsEnabled: true
+      SubnetIds: [{Ref: Private0}, {Ref: Private1}]
+      SecurityGroupIds: [{Fn::GetAtt: [Endpoints, GroupId]}]
+      Tags:
+      - Key: aws-apn-id-866253419497
+        Value: pc:elrusap42k3opao8syw9gd5s1
+  AccountHistory:
+    Type: AWS::EC2::VPCEndpoint
+    Condition: Ready
+    Properties:
+      VpcId: {Ref: Network}
+      ServiceName: {Fn::Sub: 'com.amazonaws.${AWS::Region}.dynamodb'}
+      VpcEndpointType: Gateway
+      RouteTableIds: [{Ref: PrivateRoutes}]
+      Tags:
+      - Key: aws-apn-id-866253419497
+        Value: pc:elrusap42k3opao8syw9gd5s1
   RateLimit:
     Type: AWS::WAFv2::WebACL
     Properties:

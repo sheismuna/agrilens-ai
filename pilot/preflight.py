@@ -42,7 +42,7 @@ def check():
     docker = (PILOT/'Dockerfile').read_text()
     inputs = re.findall(r'^COPY (\S+) ', docker, re.M)
     require(files == ['**'] + ['!' + name for name in inputs], 'Docker context differs from COPY inputs')
-    require(len(inputs) == len(set(inputs)) == 24, 'Unexpected file list')
+    require(len(inputs) == len(set(inputs)) == 25, 'Unexpected file list')
     for name in inputs:
         path = ROOT / name
         require(path.resolve() == path and path.is_file() and
@@ -85,11 +85,11 @@ def check():
     service = resources['Service']['Properties']
     network = service['NetworkConfiguration']['AwsvpcConfiguration']
     require(network['AssignPublicIp']=='DISABLED' and network['SecurityGroups']==['Tasks'], 'Networking')
-    require(task['TaskRoleArn']['Fn::If'] == ['UseBedrock',{'Fn::GetAtt':['BedrockTaskRole','Arn']},'AWS::NoValue']
+    require(task['TaskRoleArn']['Fn::If'] == ['UseTaskRole',{'Fn::GetAtt':['BedrockTaskRole','Arn']},'AWS::NoValue']
             and task['RequiresCompatibilities']==['FARGATE'], 'Task permissions')
     require(task['ContainerDefinitions'][0]['PortMappings'][0]['ContainerPort'] ==
             service['LoadBalancers'][0]['ContainerPort'] == 8080, 'Port mismatch')
-    print('24 image inputs checked, model hashes match, template and partner tagging checks passed.')
+    print('25 image inputs checked, model hashes match, template and partner tagging checks passed.')
 
 
 if __name__ == '__main__':

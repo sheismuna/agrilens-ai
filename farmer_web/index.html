@@ -16,6 +16,12 @@
 <section class="intro"><div class="copy"><span class="eyebrow" data-t="crop"></span>
 <h1 data-t="title"></h1><p data-t="desc"></p></div><img src="/field.svg" alt=""></section>
 <section class="work">
+<nav id="accountBar" class="tools" aria-label="Farmer account" hidden>
+<button id="signIn" type="button" class="light">Sign in or create an account</button>
+<button id="openHistory" type="button" class="light" hidden>My diagnoses</button>
+<button id="signOut" type="button" class="light" hidden>Sign out</button>
+</nav>
+<p id="accountStatus" role="status"></p>
 <div id="entry">
 <h2 data-t="add"></h2>
 <p data-t="tip"></p>
@@ -50,10 +56,20 @@
 </div>
 <button id="listen" data-t="listen"></button><small id="voice"></small>
 <div class="tools"><button id="share" class="light" data-t="share"></button><button id="print" class="light" data-t="print"></button></div>
+<div id="savePanel" hidden>
+<label id="photoConsent"><input type="checkbox" id="keepPhoto"> Keep this photo with the result for up to 30 days</label>
+<button type="button" id="saveResult" class="light">Save diagnosis</button>
+</div>
 <button id="again" data-t="again"></button>
 </article>
 </section>
 </main>
-<footer><span data-t="privacy"></span><span data-t="notice"></span></footer>
+<footer><span id="photoPrivacy" data-t="privacy"></span><span data-t="notice"></span></footer>
 <dialog id="cam"><video autoplay playsinline muted></video><button id="snap" data-t="take"></button><button id="close" class="light" data-t="back"></button></dialog>
+<dialog id="historyDialog" aria-labelledby="historyTitle">
+<h2 id="historyTitle">My diagnoses</h2>
+<p id="historyStatus" role="status"></p>
+<ul id="historyList"></ul>
+<div class="tools"><button id="historyMore" class="light" hidden>Show more</button><button id="historyClose" class="light">Close</button></div>
+</dialog>
 </body></html>

@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 from urllib.request import urlopen
 
 import boto3
@@ -14,7 +15,14 @@ def deploy():
         raise ValueError('Expected a digest from the AgriLens registry')
 
     cf = boto3.client('cloudformation', region_name='eu-west-1')
-    stack = cf.describe_stacks(StackName='agrilens-pilot-runtime')['Stacks'][0]
+    deadline = time.monotonic() + 600
+    while True:
+        stack = cf.describe_stacks(StackName='agrilens-pilot-runtime')['Stacks'][0]
+        if stack['StackStatus'] not in {'UPDATE_IN_PROGRESS','UPDATE_COMPLETE_CLEANUP_IN_PROGRESS'}:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Existing CloudFormation update did not finish')
+        time.sleep(10)
     if stack['StackStatus'] not in {'UPDATE_COMPLETE', 'CREATE_COMPLETE', 'UPDATE_ROLLBACK_COMPLETE'}:
         raise RuntimeError(f"Runtime stack is {stack['StackStatus']}")
     old = {p['ParameterKey']: p['ParameterValue'] for p in stack['Parameters']}
@@ -52,6 +60,11 @@ def deploy():
     with urlopen(origin + '/', timeout=15) as response:
         if b'AgriLens' not in response.read():
             raise RuntimeError('Public app did not return the AgriLens page')
+    if old.get('AccountsStack'):
+        with urlopen(origin + '/api/account-config', timeout=15) as response:
+            config = json.load(response)
+        if not config or not config.get('clientId') or not config.get('login'):
+            raise RuntimeError('Public account configuration is missing')
     print(f'Public smoke checks passed for {image}')
 
 

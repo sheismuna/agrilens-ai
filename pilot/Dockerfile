@@ -10,6 +10,7 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 COPY treatment.py ./treatment.py
 COPY maize_guidance.json ./maize_guidance.json
 COPY farmer_server.py ./farmer_server.py
+COPY farmer_accounts.py ./farmer_accounts.py
 COPY leaf_engine.py ./leaf_engine.py
 COPY farmer_preview.py ./farmer_preview.py
 COPY pretrained_evaluation.py ./pretrained_evaluation.py

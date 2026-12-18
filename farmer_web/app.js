@@ -11,6 +11,23 @@ ig:['Lelee akwụkwọ ọka','Kedu ka ọka gị si eto?','Lelee akwụkwọ ma
 const lang=()=>$('language').value;
 const t=key=>strings[lang()][keys.indexOf(key)];
 let file,url,report,feedback='',reading=null,serial=0;
+let accounts, historyCursor, saving = false;
+const redirectUri = location.origin + '/';
+const accountStatus = text => { $('accountStatus').textContent = text; };
+const sessionToken = () => {
+ const stored = JSON.parse(sessionStorage.getItem('agrilens.session') || 'null');
+ return stored?.expires > Date.now() ? stored.token : '';
+};
+function syncAccount(){
+ const signedIn = Boolean(accounts && sessionToken());
+ $('accountBar').hidden = !accounts;
+ $('signIn').hidden = signedIn;
+ $('signOut').hidden = $('openHistory').hidden = !signedIn;
+ $('savePanel').hidden = !accounts || !file || !report || Boolean(report.saved);
+ $('photoConsent').hidden = !signedIn;
+ $('saveResult').textContent = signedIn ? 'Save diagnosis' : 'Sign in to save diagnoses';
+ $('saveResult').disabled = saving;
+}
 const speech=window.speechSynthesis;
 function voice(){
  return speech?.getVoices().find(v=>v.localService && v.lang.toLowerCase().split(/[-_]/)[0]===lang());
@@ -26,6 +43,7 @@ function audio(){
 function draw(){
  document.documentElement.lang=lang();
  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+ if(accounts) $('photoPrivacy').textContent = 'Guest checks are temporary. Only you can open your saved results.';
  $('feedback').textContent=feedback?t(feedback):'';
  $('entry').hidden=!!report;
  $('result').hidden=!report;
@@ -35,6 +53,7 @@ function draw(){
  $('preview').hidden=$('remove').hidden=!file;
  $('remove').ariaLabel=t('back');
  $('check').disabled=feedback==='busy';
+ syncAccount();
  if(report){
   const msg=report.messages[lang()];
   $('name').textContent=msg.title;
@@ -57,6 +76,8 @@ function draw(){
 }
 function choose(image){
  stop();serial++;feedback='';report=null;
+ $('keepPhoto').checked=false;
+ accountStatus('');
  if(url)URL.revokeObjectURL(url);
  $('preview').removeAttribute('src');$('resultPhoto').removeAttribute('src');
  file=image;
@@ -137,3 +158,143 @@ $('listen').onclick=()=>{
 speech?.addEventListener('voiceschanged',audio);
 window.addEventListener('pagehide',()=>{stop();closeStream();});
 draw();
+
+function base64url(bytes){
+ return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, '');
+}
+
+async function signIn(){
+ const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+ const state = base64url(crypto.getRandomValues(new Uint8Array(24)));
+ const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+ sessionStorage.setItem('agrilens.oauth', JSON.stringify({verifier,state,at:Date.now()}));
+ const target = new URL('/oauth2/authorize', accounts.login);
+ target.search = new URLSearchParams({client_id:accounts.clientId, redirect_uri:redirectUri,
+   response_type:'code', scope:'openid', state, code_challenge:base64url(new Uint8Array(hash)),
+   code_challenge_method:'S256'});
+ location.assign(target);
+}
+
+async function initializeAccount(){
+ const params = new URLSearchParams(location.search);
+ const code = params.get('code');
+ const state = params.get('state');
+ if (code || params.has('error')) history.replaceState(null,'',location.pathname);
+ try {
+  const config = await fetch('/api/account-config');
+  if(!config.ok) throw new Error('Account configuration unavailable');
+  accounts = await config.json();
+  if (code && accounts) {
+   const flow = JSON.parse(sessionStorage.getItem('agrilens.oauth') || 'null');
+   sessionStorage.removeItem('agrilens.oauth');
+   if (!flow || flow.state !== state || Date.now() - flow.at > 900000) throw new Error('Invalid sign-in state');
+   const token = await fetch(new URL('/oauth2/token', accounts.login), {method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({grant_type:'authorization_code',code,client_id:accounts.clientId,
+      redirect_uri:redirectUri,code_verifier:flow.verifier})});
+   if (!token.ok) throw new Error('Token exchange failed');
+   const value = await token.json();
+   if (!value.access_token || !Number.isFinite(value.expires_in)) throw new Error('Invalid token result');
+   sessionStorage.setItem('agrilens.session', JSON.stringify(
+     {token:value.access_token,expires:Date.now() + value.expires_in*1000}));
+   accountStatus('Signed in. Check a leaf, then save the diagnosis.');
+  } else if (params.has('error')) {
+   sessionStorage.removeItem('agrilens.oauth');
+   accountStatus('Sign-in did not finish. You can try again.');
+  }
+ } catch {
+  if (code) accountStatus('Could not finish signing in. Please try again.');
+ }
+ draw();
+}
+
+async function accountRequest(path, options = {}){
+ const response = await fetch(path,{...options,headers:{...options.headers,
+   Authorization:'Bearer ' + sessionToken(),'X-AgriLens':'farmer'}});
+ if(response.status === 401){
+  sessionStorage.removeItem('agrilens.session');
+  syncAccount();
+  throw new Error('Please sign in again.');
+ }
+ if(!response.ok) throw new Error('Could not complete that request. Please try again.');
+ return response;
+}
+
+$('signIn').onclick = () => signIn().catch(() => accountStatus('Could not start sign-in. Please try again.'));
+$('signOut').onclick = () => {
+ sessionStorage.removeItem('agrilens.session');
+ const target = new URL('/logout',accounts.login);
+ target.search = new URLSearchParams({client_id:accounts.clientId,logout_uri:redirectUri});
+ location.assign(target);
+};
+$('saveResult').onclick = async () => {
+ if (!sessionToken()) { $('signIn').click(); return; }
+ if (!file || saving) return;
+ const id = serial;
+ saving = true;
+ syncAccount();
+ accountStatus('Saving diagnosis…');
+ try {
+  const response = await accountRequest('/api/check',{method:'POST',body:file,headers:{
+   'Content-Type':file.type,'X-AgriLens-Language':lang(),'X-AgriLens-Save':'1',
+   'X-AgriLens-Keep-Photo':$('keepPhoto').checked?'1':'0'}});
+  const result = await response.json();
+  if (id === serial) report = result;
+  accountStatus('Diagnosis saved. Open My diagnoses to see it again.');
+ } catch (error) { accountStatus(error.message); }
+ finally { saving = false; draw(); }
+};
+
+async function loadHistory(append=false){
+ $('historyMore').disabled = true;
+ $('historyStatus').textContent = 'Loading…';
+ try {
+  const query = append && historyCursor ? '?before='+encodeURIComponent(historyCursor) : '';
+  const result = await (await accountRequest('/api/history'+query)).json();
+  if (!append) $('historyList').replaceChildren();
+  for (const record of result.records) {
+   const row = document.createElement('li');
+   const open = document.createElement('button');
+   open.className = 'light';
+   open.textContent = record.title + ' · ' + new Date(record.created).toLocaleDateString();
+   const remove = document.createElement('button');
+   remove.className = 'light';
+   remove.textContent = 'Delete';
+   const path = '/api/history/'+encodeURIComponent(record.record_id);
+   open.onclick = async () => {
+    try {
+     const saved = await (await accountRequest(path)).json();
+     let photo;
+     if (saved.photo) {
+      try { photo = await (await accountRequest(path+'/photo')).blob(); } catch { /* Photo may have expired. */ }
+     }
+     choose(null);
+     report = saved.result;
+     $('language').value = saved.language;
+     if (photo) { url = URL.createObjectURL(photo); $('resultPhoto').src = url; }
+     accountStatus('Saved result from ' + new Date(saved.created).toLocaleDateString());
+     $('historyDialog').close();
+     draw();
+    } catch (error) { $('historyStatus').textContent = error.message; }
+   };
+   remove.onclick = async () => {
+    if (!window.confirm('Delete this saved diagnosis?')) return;
+    try {
+     await accountRequest(path,{method:'DELETE'});
+     choose(null);
+     await loadHistory();
+    } catch (error) { $('historyStatus').textContent = error.message; }
+   };
+   row.append(open,remove);
+   $('historyList').append(row);
+  }
+  historyCursor = result.next;
+  $('historyMore').hidden = !historyCursor;
+  $('historyStatus').textContent = $('historyList').children.length ? '' : 'No saved diagnoses yet.';
+ } catch (error) { $('historyStatus').textContent = error.message; }
+ finally { $('historyMore').disabled = false; }
+}
+$('openHistory').onclick = () => { $('historyList').replaceChildren(); $('historyDialog').showModal(); loadHistory(); };
+$('historyMore').onclick = () => loadHistory(true);
+$('historyClose').onclick = () => $('historyDialog').close();
+initializeAccount();

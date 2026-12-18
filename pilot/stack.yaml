@@ -28,13 +28,22 @@ Parameters:
     Type: CommaDelimitedList
     AllowedPattern: '^arn:aws:bedrock:[a-z0-9-]+::foundation-model/[A-Za-z0-9.:-]+$'
     Description: Foundation model destinations returned by GetInferenceProfile
+  AccountsStack:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[a-zA-Z][a-zA-Z0-9-]*$'
+    Description: Name of the separately provisioned account-data stack
 Conditions:
   UseBedrock:
     Fn::Not: [{Fn::Equals: [!Ref BedrockSourceArn, '']}]
+  UseAccounts:
+    Fn::Not: [{Fn::Equals: [!Ref AccountsStack, '']}]
+  UseTaskRole:
+    Fn::Or: [{Condition: UseBedrock}, {Condition: UseAccounts}]
 Resources:
   BedrockTaskRole:
     Type: AWS::IAM::Role
-    Condition: UseBedrock
+    Condition: UseTaskRole
     Properties:
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -46,21 +55,39 @@ Resources:
               StringEquals:
                 aws:SourceAccount: !Ref 'AWS::AccountId'
       Policies:
-        - PolicyName: InvokeTaggedExplanationProfile
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Effect: Allow
-                Action: bedrock:InvokeModel
-                Resource:
-                  Fn::GetAtt: [ExplanationProfile, InferenceProfileArn]
-              - Effect: Allow
-                Action: bedrock:InvokeModel
-                Resource: !Ref BedrockModelArns
-                Condition:
-                  ArnEquals:
-                    bedrock:InferenceProfileArn:
+        - Fn::If:
+            - UseBedrock
+            - PolicyName: InvokeTaggedExplanationProfile
+              PolicyDocument:
+                Version: '2012-10-17'
+                Statement:
+                  - Effect: Allow
+                    Action: bedrock:InvokeModel
+                    Resource:
                       Fn::GetAtt: [ExplanationProfile, InferenceProfileArn]
+                  - Effect: Allow
+                    Action: bedrock:InvokeModel
+                    Resource: !Ref BedrockModelArns
+                    Condition:
+                      ArnEquals:
+                        bedrock:InferenceProfileArn:
+                          Fn::GetAtt: [ExplanationProfile, InferenceProfileArn]
+            - !Ref 'AWS::NoValue'
+        - Fn::If:
+            - UseAccounts
+            - PolicyName: SaveFarmerDiagnoses
+              PolicyDocument:
+                Version: '2012-10-17'
+                Statement:
+                  - Effect: Allow
+                    Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query, dynamodb:DeleteItem]
+                    Resource:
+                      Fn::Sub: ['arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${Table}', {Table: {Fn::ImportValue: {Fn::Sub: '${AccountsStack}-HistoryTable'}}}]
+                  - Effect: Allow
+                    Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+                    Resource:
+                      Fn::Sub: ['arn:aws:s3:::${Bucket}/diagnoses/*', {Bucket: {Fn::ImportValue: {Fn::Sub: '${AccountsStack}-PhotoBucket'}}}]
+            - !Ref 'AWS::NoValue'
       Tags:
         - Key: aws-apn-id-866253419497
           Value: 'pc:elrusap42k3opao8syw9gd5s1'
@@ -119,7 +146,7 @@ Resources:
         OperatingSystemFamily: LINUX
       ExecutionRoleArn: !Ref ExecutionRoleArn
       TaskRoleArn:
-        Fn::If: [UseBedrock, {Fn::GetAtt: [BedrockTaskRole, Arn]}, !Ref 'AWS::NoValue']
+        Fn::If: [UseTaskRole, {Fn::GetAtt: [BedrockTaskRole, Arn]}, !Ref 'AWS::NoValue']
       ContainerDefinitions:
         - Name: farmer
           Essential: true
@@ -129,6 +156,16 @@ Resources:
           Environment:
             - Name: AGRILENS_ORIGIN
               Value: !Ref PilotOrigin
+            - Name: AGRILENS_COGNITO_ISSUER
+              Value: {Fn::If: [UseAccounts, {Fn::ImportValue: {Fn::Sub: '${AccountsStack}-Issuer'}}, '']}
+            - Name: AGRILENS_COGNITO_CLIENT
+              Value: {Fn::If: [UseAccounts, {Fn::ImportValue: {Fn::Sub: '${AccountsStack}-ClientId'}}, '']}
+            - Name: AGRILENS_LOGIN_ORIGIN
+              Value: {Fn::If: [UseAccounts, {Fn::ImportValue: {Fn::Sub: '${AccountsStack}-LoginOrigin'}}, '']}
+            - Name: AGRILENS_HISTORY_TABLE
+              Value: {Fn::If: [UseAccounts, {Fn::ImportValue: {Fn::Sub: '${AccountsStack}-HistoryTable'}}, '']}
+            - Name: AGRILENS_PHOTO_BUCKET
+              Value: {Fn::If: [UseAccounts, {Fn::ImportValue: {Fn::Sub: '${AccountsStack}-PhotoBucket'}}, '']}
             - Name: AGRILENS_EXPLAIN
               Value:
                 Fn::If: [UseBedrock, bedrock, local]

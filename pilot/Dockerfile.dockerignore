@@ -4,6 +4,7 @@
 !treatment.py
 !maize_guidance.json
 !farmer_server.py
+!farmer_accounts.py
 !leaf_engine.py
 !farmer_preview.py
 !pretrained_evaluation.py
